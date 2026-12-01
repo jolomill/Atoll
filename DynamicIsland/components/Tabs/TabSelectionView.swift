@@ -50,6 +50,8 @@ struct TabSelectionView: View {
     @Default(.quickShareProvider) private var quickShareProvider
     @State private var showQuickSharePopover = false
     @Default(.enableTimerFeature) var enableTimerFeature
+    @Default(.enableClaudeTab) private var enableClaudeTab
+    @Default(.claudeTabIcon) private var claudeTabIcon
     @Default(.enableStatsFeature) var enableStatsFeature
     @Default(.enableColorPickerFeature) var enableColorPickerFeature
     @Default(.timerDisplayMode) var timerDisplayMode
@@ -125,9 +127,9 @@ struct TabSelectionView: View {
         if coordinator.availableStandardTabs.contains(.terminal) {
             tabsArray.append(TabModel(label: "Terminal", icon: "apple.terminal", view: .terminal))
         }
-        if Defaults[.enableClaudeTab] && !Defaults[.enableMinimalisticUI] {
+        if enableClaudeTab && !enableMinimalisticUI {
             // Claude's orange when selected, gray like the others when not.
-            tabsArray.append(TabModel(label: "Claude", icon: TerminalProfile.claude.iconName, view: .claude,
+            tabsArray.append(TabModel(label: "Claude", icon: claudeTabIcon, view: .claude,
                                       accentColor: Color(red: 0.85, green: 0.47, blue: 0.34)))
         }
         if extensionTabsEnabled {

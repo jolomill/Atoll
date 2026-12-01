@@ -87,6 +87,11 @@ struct NotchTerminalView: View {
     @EnvironmentObject var vm: DynamicIslandViewModel
     @Default(.enableTerminalFeature) var enableTerminalFeature
     @Default(.enableClaudeTab) var enableClaudeTab
+    @Default(.claudeTabIcon) var claudeTabIcon
+
+    private var iconName: String {
+        terminalManager.profile == .claude ? claudeTabIcon : terminalManager.profile.iconName
+    }
 
     private var isEnabled: Bool {
         terminalManager.profile == .claude ? enableClaudeTab : enableTerminalFeature
@@ -130,7 +135,7 @@ struct NotchTerminalView: View {
             if isEnabled {
                 // Terminal header bar
                 HStack {
-                    TabIcon(terminalManager.profile.iconName, height: 10)
+                    Image(systemName: iconName)
                         .foregroundStyle(terminalForegroundColor)
                         .font(.system(size: 11))
 
@@ -216,7 +221,7 @@ struct NotchTerminalView: View {
             } else {
                 // Feature disabled placeholder
                 VStack(spacing: 8) {
-                    TabIcon(terminalManager.profile.iconName, height: 24)
+                    Image(systemName: iconName)
                         .font(.system(size: 28))
                         .foregroundStyle(.secondary)
 

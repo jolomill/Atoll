@@ -171,9 +171,29 @@ enum TerminalProfile {
     var iconName: String {
         switch self {
         case .terminal: return "apple.terminal"
-        case .claude: return "asset:ClaudeMascot"
+        case .claude: return Defaults[.claudeTabIcon]
         }
     }
+
+    /// Symbols offered for the Claude tab icon in Settings.
+    static let claudeIconChoices: [(symbol: String, name: String)] = [
+        ("sparkles", "Sparkles"),
+        ("sparkle", "Sparkle"),
+        ("wand.and.stars", "Magic wand"),
+        ("brain", "Brain"),
+        ("brain.head.profile", "Head"),
+        ("lightbulb", "Light bulb"),
+        ("bubble.left.and.text.bubble.right", "Conversation"),
+        ("text.bubble", "Speech bubble"),
+        ("terminal", "Prompt"),
+        ("chevron.left.forwardslash.chevron.right", "Code"),
+        ("cpu", "Chip"),
+        ("atom", "Atom"),
+        ("asterisk", "Asterisk"),
+        ("star", "Star"),
+        ("bolt", "Bolt"),
+        ("pawprint", "Paw print"),
+    ]
 
     var isEnabled: Bool {
         switch self {

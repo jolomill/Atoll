@@ -30,36 +30,10 @@ struct TabButton: View {
     
     var body: some View {
         Button(action: onClick) {
-            TabIcon(icon)
+            Image(systemName: icon)
                 .contentShape(Capsule())
         }
         .buttonStyle(PlainButtonStyle())
-    }
-}
-
-/// A tab icon: an SF Symbol name, or `asset:<name>` for a template image in
-/// the asset catalog (e.g. the Claude mascot), sized to sit with the symbols
-/// and tinted by the surrounding foreground style.
-struct TabIcon: View {
-    let icon: String
-    var height: CGFloat = 12
-
-    init(_ icon: String, height: CGFloat = 12) {
-        self.icon = icon
-        self.height = height
-    }
-
-    var body: some View {
-        if icon.hasPrefix("asset:") {
-            Image(String(icon.dropFirst("asset:".count)))
-                .renderingMode(.template)
-                .resizable()
-                .interpolation(.none)
-                .aspectRatio(contentMode: .fit)
-                .frame(height: height)
-        } else {
-            Image(systemName: icon)
-        }
     }
 }
 

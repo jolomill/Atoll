@@ -1412,6 +1412,8 @@ extension Defaults.Keys {
     static let claudeTabStartingDirectory = Key<String>("claudeTabStartingDirectory", default: "")
     /// Command the Claude tab runs; a normal shell takes over when it exits.
     static let claudeTabCommand = Key<String>("claudeTabCommand", default: "claude")
+    /// SF Symbol shown for the Claude tab; chosen in Settings.
+    static let claudeTabIcon = Key<String>("claudeTabIcon", default: "sparkles")
     static let terminalFontFamily = Key<String>("terminalFontFamily", default: "")
     static let terminalFontSize = Key<Double>("terminalFontSize", default: 12.0)
     static let terminalOpacity = Key<Double>("terminalOpacity", default: 1.0)
