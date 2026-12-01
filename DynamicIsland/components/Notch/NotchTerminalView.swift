@@ -135,10 +135,6 @@ struct NotchTerminalView: View {
             if isEnabled {
                 // Terminal header bar
                 HStack {
-                    Image(systemName: iconName)
-                        .foregroundStyle(terminalForegroundColor)
-                        .font(.system(size: 11))
-
                     Text(terminalManager.terminalTitle)
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(terminalForegroundColor)
