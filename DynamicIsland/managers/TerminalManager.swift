@@ -171,7 +171,7 @@ enum TerminalProfile {
     var iconName: String {
         switch self {
         case .terminal: return "apple.terminal"
-        case .claude: return "sparkles"
+        case .claude: return "asset:ClaudeMascot"
         }
     }
 

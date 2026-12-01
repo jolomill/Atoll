@@ -126,7 +126,9 @@ struct TabSelectionView: View {
             tabsArray.append(TabModel(label: "Terminal", icon: "apple.terminal", view: .terminal))
         }
         if Defaults[.enableClaudeTab] && !Defaults[.enableMinimalisticUI] {
-            tabsArray.append(TabModel(label: "Claude", icon: TerminalProfile.claude.iconName, view: .claude))
+            // Claude's orange when selected, gray like the others when not.
+            tabsArray.append(TabModel(label: "Claude", icon: TerminalProfile.claude.iconName, view: .claude,
+                                      accentColor: Color(red: 0.85, green: 0.47, blue: 0.34)))
         }
         if extensionTabsEnabled {
             for payload in extensionTabPayloads {

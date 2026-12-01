@@ -130,7 +130,7 @@ struct NotchTerminalView: View {
             if isEnabled {
                 // Terminal header bar
                 HStack {
-                    Image(systemName: terminalManager.profile.iconName)
+                    TabIcon(terminalManager.profile.iconName, height: 10)
                         .foregroundStyle(terminalForegroundColor)
                         .font(.system(size: 11))
 
@@ -216,7 +216,7 @@ struct NotchTerminalView: View {
             } else {
                 // Feature disabled placeholder
                 VStack(spacing: 8) {
-                    Image(systemName: terminalManager.profile.iconName)
+                    TabIcon(terminalManager.profile.iconName, height: 24)
                         .font(.system(size: 28))
                         .foregroundStyle(.secondary)
 
