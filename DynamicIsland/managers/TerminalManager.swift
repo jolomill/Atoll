@@ -42,6 +42,9 @@ import Defaults
 /// (recorded during the transient removal) but the child kept its previous
 /// large frame.
 final class StableTerminalContainerView: NSView {
+    /// The terminal this container belongs to (the Terminal or Claude tab).
+    weak var owner: TerminalManager?
+
     /// Identifies the gutter tint view so `resizeSubviews` can keep its ring mask in sync.
     static let gutterTintIdentifier = NSUserInterfaceItemIdentifier("terminalGutterTint")
     /// Identifies the custom scroll knob overlay so `resizeSubviews` leaves its frame
@@ -74,7 +77,7 @@ final class StableTerminalContainerView: NSView {
             }
         }
         MainActor.assumeIsolated {
-            TerminalManager.shared.refreshScrollKnobLayout()
+            owner?.refreshScrollKnobLayout()
         }
     }
 
@@ -296,6 +299,7 @@ class TerminalManager: ObservableObject {
     private init(profile: TerminalProfile) {
         self.profile = profile
         self.terminalTitle = profile.defaultTitle
+        containerView.owner = self
         let tab = profile.tab
 
         DynamicIslandViewCoordinator.shared.$currentView

@@ -24,28 +24,48 @@ import Defaults
 
 /// Bridges SwiftTerm's `LocalProcessTerminalView` (NSView) into SwiftUI.
 ///
-/// Returns `TerminalManager.containerView` (a stable NSView) so that
-/// SwiftUI's view lifecycle never tears down the actual terminal.  The
-/// real `LocalProcessTerminalView` lives as a subview of that container
-/// and survives notch close/open and tab-switch cycles.
+/// Returns a throwaway host view holding `TerminalManager.containerView`
+/// (a stable NSView), so SwiftUI's view lifecycle never tears down the
+/// actual terminal. The real `LocalProcessTerminalView` lives inside that
+/// container and survives notch close/open and tab-switch cycles.
+///
+/// SwiftUI owns only the host. It used to own the container itself, and
+/// when the notch tab finished animating away after "Open in floating
+/// window", SwiftUI removed the container from its superview -- by then the
+/// floating window -- which left that window blank.
 struct TerminalNSViewRepresentable: NSViewRepresentable {
     @ObservedObject var terminalManager = TerminalManager.shared
 
     func makeNSView(context: Context) -> NSView {
         context.coordinator.terminalManager = terminalManager
+        let host = NSView(frame: .zero)
+        host.autoresizesSubviews = true
+        mountContainer(in: host)
         terminalManager.ensureTerminalView(delegate: context.coordinator)
         if !terminalManager.isProcessRunning {
             terminalManager.startShellProcess()
         }
-        return terminalManager.containerView
+        return host
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
+        mountContainer(in: nsView)
         // Re-mount terminal if it was restarted (generation bumped).
         terminalManager.ensureTerminalView(delegate: context.coordinator)
         if !terminalManager.isProcessRunning {
             terminalManager.startShellProcess()
         }
+    }
+
+    /// Puts the container in this host unless the floating window has it.
+    private func mountContainer(in host: NSView) {
+        guard !terminalManager.isPoppedOut else { return }
+        let container = terminalManager.containerView
+        guard container.superview !== host else { return }
+        container.removeFromSuperview()
+        container.frame = host.bounds
+        container.autoresizingMask = [.width, .height]
+        host.addSubview(container)
     }
 
     func makeCoordinator() -> Coordinator {
