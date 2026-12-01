@@ -86,6 +86,11 @@ struct NotchTerminalView: View {
     @ObservedObject var terminalManager = TerminalManager.shared
     @EnvironmentObject var vm: DynamicIslandViewModel
     @Default(.enableTerminalFeature) var enableTerminalFeature
+    @Default(.enableClaudeTab) var enableClaudeTab
+
+    private var isEnabled: Bool {
+        terminalManager.profile == .claude ? enableClaudeTab : enableTerminalFeature
+    }
     @Default(.cornerRadiusScaling) var cornerRadiusScaling
     @Default(.enableMinimalisticUI) var enableMinimalisticUI
     @Default(.terminalForegroundColor) var terminalForegroundColor
@@ -122,10 +127,10 @@ struct NotchTerminalView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if enableTerminalFeature {
+            if isEnabled {
                 // Terminal header bar
                 HStack {
-                    Image(systemName: "apple.terminal")
+                    Image(systemName: terminalManager.profile.iconName)
                         .foregroundStyle(terminalForegroundColor)
                         .font(.system(size: 11))
 
@@ -211,11 +216,11 @@ struct NotchTerminalView: View {
             } else {
                 // Feature disabled placeholder
                 VStack(spacing: 8) {
-                    Image(systemName: "apple.terminal")
+                    Image(systemName: terminalManager.profile.iconName)
                         .font(.system(size: 28))
                         .foregroundStyle(.secondary)
 
-                    Text("Terminal is disabled")
+                    Text(terminalManager.profile == .claude ? "Claude tab is disabled" : "Terminal is disabled")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
 

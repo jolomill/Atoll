@@ -99,10 +99,21 @@ class DynamicIslandViewCoordinator: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var hoverOpenSuppressedUntil: Date = .distantPast
     
-    private static let tabOrder: [NotchViews] = [.home, .shelf, .timer, .stats, .llmUsage, .colorPicker, .notes, .clipboard, .terminal, .extensionExperience]
+    private static let tabOrder: [NotchViews] = [.home, .shelf, .timer, .stats, .llmUsage, .colorPicker, .notes, .clipboard, .terminal, .claude, .extensionExperience]
     
     /// Direction of the most recent tab switch (true = forward/right, false = backward/left)
     @Published var tabSwitchForward: Bool = true
+
+    /// When the open notch last changed tabs. Views with their own entrance
+    /// animation (the home view drops in from the top as the notch opens) use
+    /// it to stay on the shared sideways tab slide during a tab switch.
+    private(set) var lastTabSwitchAt: Date = .distantPast
+
+    /// Whether a tab switch happened within the last moment, i.e. the view
+    /// now being inserted or removed is part of a tab switch.
+    var isSwitchingTabs: Bool {
+        Date().timeIntervalSince(lastTabSwitchAt) < 0.6
+    }
     
     @Published var currentView: NotchViews = .home {
         didSet {
@@ -114,6 +125,7 @@ class DynamicIslandViewCoordinator: ObservableObject {
             let oldIdx = Self.tabOrder.firstIndex(of: oldValue) ?? 0
             let newIdx = Self.tabOrder.firstIndex(of: currentView) ?? 0
             tabSwitchForward = newIdx >= oldIdx
+            if oldValue != currentView { lastTabSwitchAt = Date() }
             handleStatsTabTransition(from: oldValue, to: currentView)
         }
     }

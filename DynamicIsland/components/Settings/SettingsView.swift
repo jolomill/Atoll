@@ -521,8 +521,9 @@ private enum SettingsSearchIndex {
         // Terminal
         SettingsSearchEntry(tab: .terminal, title: "Enable terminal", keywords: ["terminal", "guake", "shell"], highlightID: SettingsTab.terminal.highlightID(for: "Enable terminal")),
         SettingsSearchEntry(tab: .terminal, title: "Shell path", keywords: ["shell", "zsh", "bash", "terminal"], highlightID: SettingsTab.terminal.highlightID(for: "Shell path")),
-        SettingsSearchEntry(tab: .terminal, title: "Starting folder", keywords: ["folder", "directory", "working directory", "cwd", "terminal"], highlightID: SettingsTab.terminal.highlightID(for: "Starting folder")),
-        SettingsSearchEntry(tab: .terminal, title: "Startup command", keywords: ["command", "claude", "run on start", "terminal"], highlightID: SettingsTab.terminal.highlightID(for: "Startup command")),
+        SettingsSearchEntry(tab: .terminal, title: "Show Claude tab", keywords: ["claude", "ai", "tab", "terminal"], highlightID: SettingsTab.terminal.highlightID(for: "Show Claude tab")),
+        SettingsSearchEntry(tab: .terminal, title: "Starting folder", keywords: ["claude", "folder", "directory", "working directory", "cwd"], highlightID: SettingsTab.terminal.highlightID(for: "Claude folder")),
+        SettingsSearchEntry(tab: .terminal, title: "Command", keywords: ["claude", "command", "run on start"], highlightID: SettingsTab.terminal.highlightID(for: "Claude command")),
         SettingsSearchEntry(tab: .terminal, title: "Font size", keywords: ["terminal", "font", "text size"], highlightID: SettingsTab.terminal.highlightID(for: "Font size")),
         SettingsSearchEntry(tab: .terminal, title: "Terminal opacity", keywords: ["terminal", "opacity", "transparency", "blur", "background"], highlightID: SettingsTab.terminal.highlightID(for: "Terminal opacity")),
         SettingsSearchEntry(tab: .terminal, title: "Maximum height", keywords: ["terminal", "height", "size"], highlightID: SettingsTab.terminal.highlightID(for: "Maximum height")),
@@ -10015,11 +10016,12 @@ struct TerminalSettings: View {
         shellPathDraft = normalized
         guard normalized != terminalShellPath else { return }
         terminalShellPath = normalized
-        terminalManager.restartShell()
+        TerminalManager.all.forEach { $0.restartShell() }
     }
 
-    @Default(.terminalStartingDirectory) var terminalStartingDirectory
-    @Default(.terminalStartupCommand) var terminalStartupCommand
+    @Default(.enableClaudeTab) var enableClaudeTab
+    @Default(.claudeTabStartingDirectory) var terminalStartingDirectory
+    @Default(.claudeTabCommand) var terminalStartupCommand
     @State private var startingDirectoryDraft = ""
     @State private var startupCommandDraft = ""
 
@@ -10033,7 +10035,7 @@ struct TerminalSettings: View {
         startingDirectoryDraft = normalized
         guard normalized != terminalStartingDirectory else { return }
         terminalStartingDirectory = normalized
-        terminalManager.restartShell()
+        TerminalManager.claude.restartShell()
     }
 
     private func chooseStartingDirectory() {
@@ -10052,7 +10054,7 @@ struct TerminalSettings: View {
         startupCommandDraft = trimmed
         guard trimmed != terminalStartupCommand else { return }
         terminalStartupCommand = trimmed
-        terminalManager.restartShell()
+        TerminalManager.claude.restartShell()
     }
 
     private func highlightID(_ title: String) -> String {
@@ -10122,6 +10124,53 @@ struct TerminalSettings: View {
                     .foregroundStyle(.secondary)
             }
 
+            // MARK: Claude tab
+            Section {
+                Toggle(isOn: $enableClaudeTab) {
+                    Text("Show Claude tab")
+                }
+                .settingsHighlight(id: highlightID("Show Claude tab"))
+
+                if enableClaudeTab {
+                    HStack {
+                        Text("Starting folder")
+                        Spacer()
+                        TextField("Home folder", text: $startingDirectoryDraft)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 200)
+                            .multilineTextAlignment(.trailing)
+                            .onSubmit(commitStartingDirectory)
+                        Button("Choose…", action: chooseStartingDirectory)
+                    }
+                    .settingsHighlight(id: highlightID("Claude folder"))
+                    .onAppear { startingDirectoryDraft = terminalStartingDirectory }
+
+                    if !isStartingDirectoryDraftUsable {
+                        Label("This folder does not exist. The Claude tab will start in your home folder.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+
+                    HStack {
+                        Text("Command")
+                        Spacer()
+                        TextField("claude", text: $startupCommandDraft)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 200)
+                            .multilineTextAlignment(.trailing)
+                            .onSubmit(commitStartupCommand)
+                    }
+                    .settingsHighlight(id: highlightID("Claude command"))
+                    .onAppear { startupCommandDraft = terminalStartupCommand }
+                }
+            } header: {
+                Text("Claude tab")
+            } footer: {
+                Text("A separate tab next to Terminal that opens in the chosen folder and runs the command (claude by default). You get a normal shell after it exits. Press Return to apply; the Claude tab restarts.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             if enableTerminalFeature {
                 // MARK: Shell
                 Section {
@@ -10147,40 +10196,10 @@ struct TerminalSettings: View {
                             .foregroundStyle(.orange)
                     }
 
-                    HStack {
-                        Text("Starting folder")
-                        Spacer()
-                        TextField("Home folder", text: $startingDirectoryDraft)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 200)
-                            .multilineTextAlignment(.trailing)
-                            .onSubmit(commitStartingDirectory)
-                        Button("Choose…", action: chooseStartingDirectory)
-                    }
-                    .settingsHighlight(id: highlightID("Starting folder"))
-                    .onAppear { startingDirectoryDraft = terminalStartingDirectory }
-
-                    if !isStartingDirectoryDraftUsable {
-                        Label("This folder does not exist. The terminal will start in your home folder.", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                    }
-
-                    HStack {
-                        Text("Startup command")
-                        Spacer()
-                        TextField("None", text: $startupCommandDraft)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 200)
-                            .multilineTextAlignment(.trailing)
-                            .onSubmit(commitStartupCommand)
-                    }
-                    .settingsHighlight(id: highlightID("Startup command"))
-                    .onAppear { startupCommandDraft = terminalStartupCommand }
                 } header: {
                     Text("Shell")
                 } footer: {
-                    Text("Press Return to apply; the terminal restarts. The startup command (for example claude) runs when the terminal opens, and you get a normal shell after it exits.")
+                    Text("Press Return to apply. Both the Terminal and Claude tabs restart with the new shell.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -10197,7 +10216,7 @@ struct TerminalSettings: View {
                         }
                     }
                     .onChange(of: terminalFontFamily) { _, newValue in
-                        terminalManager.applyFontFamily(newValue)
+                        TerminalManager.all.forEach { $0.applyFontFamily(newValue) }
                     }
                     .settingsHighlight(id: highlightID("Font family"))
 
@@ -10211,7 +10230,7 @@ struct TerminalSettings: View {
                         }
                         Slider(value: $terminalFontSize, in: 8...24, step: 1)
                             .onChange(of: terminalFontSize) { _, newValue in
-                                terminalManager.applyFontSize(newValue)
+                                TerminalManager.all.forEach { $0.applyFontSize(newValue) }
                             }
                     }
                     .settingsHighlight(id: highlightID("Font size"))
@@ -10226,7 +10245,7 @@ struct TerminalSettings: View {
                         }
                         Slider(value: $terminalOpacity, in: 0.3...1.0, step: 0.05)
                             .onChange(of: terminalOpacity) { _, newValue in
-                                terminalManager.applyOpacity(newValue)
+                                TerminalManager.all.forEach { $0.applyOpacity(newValue) }
                             }
                     }
                     .settingsHighlight(id: highlightID("Terminal opacity"))
@@ -10254,25 +10273,25 @@ struct TerminalSettings: View {
                 Section {
                     ColorPicker("Background", selection: $terminalBackgroundColor, supportsOpacity: false)
                         .onChange(of: terminalBackgroundColor) { _, newValue in
-                            terminalManager.applyBackgroundColor(newValue)
+                            TerminalManager.all.forEach { $0.applyBackgroundColor(newValue) }
                         }
                         .settingsHighlight(id: highlightID("Background color"))
 
                     ColorPicker("Foreground", selection: $terminalForegroundColor, supportsOpacity: false)
                         .onChange(of: terminalForegroundColor) { _, newValue in
-                            terminalManager.applyForegroundColor(newValue)
+                            TerminalManager.all.forEach { $0.applyForegroundColor(newValue) }
                         }
                         .settingsHighlight(id: highlightID("Foreground color"))
 
                     ColorPicker("Cursor", selection: $terminalCursorColor, supportsOpacity: false)
                         .onChange(of: terminalCursorColor) { _, newValue in
-                            terminalManager.applyCursorColor(newValue)
+                            TerminalManager.all.forEach { $0.applyCursorColor(newValue) }
                         }
                         .settingsHighlight(id: highlightID("Cursor color"))
 
                     Toggle("Bold text as bright colors", isOn: $terminalBoldAsBright)
                         .onChange(of: terminalBoldAsBright) { _, newValue in
-                            terminalManager.applyBoldAsBright(newValue)
+                            TerminalManager.all.forEach { $0.applyBoldAsBright(newValue) }
                         }
                         .settingsHighlight(id: highlightID("Bold as bright"))
                 } header: {
@@ -10292,7 +10311,7 @@ struct TerminalSettings: View {
                     }
                     .onChange(of: terminalCursorStyle) { _, newValue in
                         if let style = TerminalCursorStyleOption(rawValue: newValue) {
-                            terminalManager.applyCursorStyle(style)
+                            TerminalManager.all.forEach { $0.applyCursorStyle(style) }
                         }
                     }
                     .settingsHighlight(id: highlightID("Cursor style"))
@@ -10319,7 +10338,7 @@ struct TerminalSettings: View {
                             step: 100
                         )
                         .onChange(of: terminalScrollbackLines) { _, newValue in
-                            terminalManager.applyScrollback(newValue)
+                            TerminalManager.all.forEach { $0.applyScrollback(newValue) }
                         }
                     }
                     .settingsHighlight(id: highlightID("Scrollback lines"))
@@ -10335,13 +10354,13 @@ struct TerminalSettings: View {
                 Section {
                     Toggle("Option as Meta key", isOn: $terminalOptionAsMeta)
                         .onChange(of: terminalOptionAsMeta) { _, newValue in
-                            terminalManager.applyOptionAsMeta(newValue)
+                            TerminalManager.all.forEach { $0.applyOptionAsMeta(newValue) }
                         }
                         .settingsHighlight(id: highlightID("Option as Meta"))
 
                     Toggle("Allow mouse reporting", isOn: $terminalMouseReporting)
                         .onChange(of: terminalMouseReporting) { _, newValue in
-                            terminalManager.applyMouseReporting(newValue)
+                            TerminalManager.all.forEach { $0.applyMouseReporting(newValue) }
                         }
                         .settingsHighlight(id: highlightID("Mouse reporting"))
                 } header: {

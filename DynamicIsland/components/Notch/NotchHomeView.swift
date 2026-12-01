@@ -1020,8 +1020,11 @@ struct NotchHomeView: View {
                 }
             }
         }
-        .transition(.opacity.animation(.smooth.speed(0.9))
-            .combined(with: .move(edge: .top)))
+        // Drops in from the top as the notch opens; on a tab switch it uses
+        // only the shared sideways slide, like every other tab.
+        .transition(coordinator.isSwitchingTabs
+            ? .opacity.animation(.smooth.speed(0.9))
+            : .opacity.animation(.smooth.speed(0.9)).combined(with: .move(edge: .top)))
         .blur(radius: vm.notchState == .closed ? 30 : 0)
         .padding(Defaults[.enableMinimalisticUI] ? 0 : 8) //Putting the main padding for home view here for consistency
     }

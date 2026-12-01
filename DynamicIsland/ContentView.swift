@@ -1442,7 +1442,9 @@ struct ContentView: View {
                                 case .clipboard:
                                     NotchClipboardView()
                                 case .terminal:
-                                    NotchTerminalView()
+                                    NotchTerminalView(terminalManager: .shared)
+                                case .claude:
+                                    NotchTerminalView(terminalManager: .claude)
                                 case .extensionExperience:
                                     if let payload = currentExtensionTabPayload() {
                                         ExtensionNotchExperienceTabView(payload: payload)
@@ -2488,7 +2490,7 @@ struct ContentView: View {
     /// While the cursor is hovering inside the notch, hover handling owns close
     /// behavior, so the monitor is not installed; it is re-synced on hover-out.
     private func syncStickyTerminalOutsideClickMonitor() {
-        guard vm.notchState == .open, coordinator.currentView == .terminal, !isHovering else {
+        guard vm.notchState == .open, coordinator.currentView == .terminal || coordinator.currentView == .claude, !isHovering else {
             removeStickyTerminalClickMonitor()
             return
         }
@@ -2603,7 +2605,7 @@ struct ContentView: View {
             vm.close()
         } else if vm.notchState == .open
                     && Defaults[.terminalStickyMode]
-                    && coordinator.currentView == .terminal {
+                    && (coordinator.currentView == .terminal || coordinator.currentView == .claude) {
             // Re-sync monitor state through one code path to avoid
             // monitor lifecycle races between hover and state updates.
             syncStickyTerminalOutsideClickMonitor()
@@ -2774,7 +2776,7 @@ struct ContentView: View {
         // Without this, the hover-exit timer closes the panel mid-drag, tearing
         // down the NSView that is acting as the drag source and cancelling the
         // session — an independent second cause of "drag-out doesn't work".
-        coordinator.firstLaunch || hasAnyActivePopovers() || vm.isAutoCloseSuppressed || ShelfSelectionModel.shared.isDragging || ClipboardManager.shared.isDraggingItem || SharingStateManager.shared.preventNotchClose || (Defaults[.terminalStickyMode] && coordinator.currentView == .terminal)
+        coordinator.firstLaunch || hasAnyActivePopovers() || vm.isAutoCloseSuppressed || ShelfSelectionModel.shared.isDragging || ClipboardManager.shared.isDraggingItem || SharingStateManager.shared.preventNotchClose || (Defaults[.terminalStickyMode] && (coordinator.currentView == .terminal || coordinator.currentView == .claude))
     }
     
     // Helper to prevent rapid haptic feedback

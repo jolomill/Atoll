@@ -68,7 +68,7 @@ func notchTabContentSize(
         // Clipboard has its own fixed height source; don't inherit whatever
         // notes layout state happens to be set.
         size.height = max(size.height, NotesLayoutState.list.preferredHeight)
-    case .terminal:
+    case .terminal, .claude:
         let screenHeight = NSScreen.main?.visibleFrame.height ?? 800
         let maxFraction = Defaults[.terminalMaxHeightFraction]
         size.height = min(screenHeight * maxFraction, max(300, screenHeight * maxFraction))

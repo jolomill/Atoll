@@ -1405,11 +1405,13 @@ extension Defaults.Keys {
     // MARK: Terminal Feature
     static let enableTerminalFeature = Key<Bool>("enableTerminalFeature", default: false)
     static let terminalShellPath = Key<String>("terminalShellPath", default: "/bin/zsh")
-    /// Folder the shell starts in; empty means the home folder.
-    static let terminalStartingDirectory = Key<String>("terminalStartingDirectory", default: "")
-    /// Command run when the shell starts (e.g. `claude`); empty runs none.
-    /// The shell stays open after the command exits.
-    static let terminalStartupCommand = Key<String>("terminalStartupCommand", default: "")
+    // MARK: Claude Tab
+    /// A second terminal tab that runs Claude Code in a chosen folder.
+    static let enableClaudeTab = Key<Bool>("enableClaudeTab", default: false)
+    /// Folder the Claude tab starts in; empty means the home folder.
+    static let claudeTabStartingDirectory = Key<String>("claudeTabStartingDirectory", default: "")
+    /// Command the Claude tab runs; a normal shell takes over when it exits.
+    static let claudeTabCommand = Key<String>("claudeTabCommand", default: "claude")
     static let terminalFontFamily = Key<String>("terminalFontFamily", default: "")
     static let terminalFontSize = Key<Double>("terminalFontSize", default: 12.0)
     static let terminalOpacity = Key<Double>("terminalOpacity", default: 1.0)

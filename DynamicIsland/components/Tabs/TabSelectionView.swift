@@ -125,6 +125,9 @@ struct TabSelectionView: View {
         if coordinator.availableStandardTabs.contains(.terminal) {
             tabsArray.append(TabModel(label: "Terminal", icon: "apple.terminal", view: .terminal))
         }
+        if Defaults[.enableClaudeTab] && !Defaults[.enableMinimalisticUI] {
+            tabsArray.append(TabModel(label: "Claude", icon: TerminalProfile.claude.iconName, view: .claude))
+        }
         if extensionTabsEnabled {
             for payload in extensionTabPayloads {
                 guard let tab = payload.descriptor.tab else { continue }

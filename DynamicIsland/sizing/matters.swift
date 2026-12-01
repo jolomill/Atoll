@@ -171,6 +171,11 @@ func enabledStandardTabCount() -> Int {
         count += 1
     }
 
+    // Claude tab
+    if Defaults[.enableClaudeTab] && !Defaults[.enableMinimalisticUI] {
+        count += 1
+    }
+
     return count
 }
 

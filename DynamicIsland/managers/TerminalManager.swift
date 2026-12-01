@@ -147,9 +147,49 @@ final class NotchLocalProcessTerminalView: LocalProcessTerminalView {
 /// `NSViewRepresentable` lifecycle (make/update/dismantle) never tears down
 /// the actual terminal.  The `LocalProcessTerminalView` is added as a subview
 /// of the container and survives notch close/open cycles.
+/// Which notch tab a terminal belongs to. The Terminal tab is the plain,
+/// global shell; the Claude tab is a second, separate terminal that opens in
+/// a chosen folder and runs a command (`claude` by default).
+enum TerminalProfile {
+    case terminal
+    case claude
+
+    var tab: NotchViews {
+        switch self {
+        case .terminal: return .terminal
+        case .claude: return .claude
+        }
+    }
+
+    var defaultTitle: String {
+        switch self {
+        case .terminal: return "Terminal"
+        case .claude: return "Claude"
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .terminal: return "apple.terminal"
+        case .claude: return "sparkles"
+        }
+    }
+
+    var isEnabled: Bool {
+        switch self {
+        case .terminal: return Defaults[.enableTerminalFeature]
+        case .claude: return Defaults[.enableClaudeTab]
+        }
+    }
+}
+
 @MainActor
 class TerminalManager: ObservableObject {
-    static let shared = TerminalManager()
+    static let shared = TerminalManager(profile: .terminal)
+    static let claude = TerminalManager(profile: .claude)
+    static var all: [TerminalManager] { [shared, claude] }
+
+    let profile: TerminalProfile
 
     /// Whether a shell process is currently running.
     @Published var isProcessRunning: Bool = false
@@ -233,18 +273,22 @@ class TerminalManager: ObservableObject {
     private var dismissedCommandProcessGroup: pid_t?
     private var cancellables = Set<AnyCancellable>()
 
-    private init() {
+    private init(profile: TerminalProfile) {
+        self.profile = profile
+        self.terminalTitle = profile.defaultTitle
+        let tab = profile.tab
+
         DynamicIslandViewCoordinator.shared.$currentView
             .removeDuplicates()
             .scan((previous: NotchViews?.none, current: NotchViews?.none)) { ($0.current, $1) }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] change in
-                guard let self, change.previous == .terminal, change.current != .terminal else { return }
+                guard let self, change.previous == tab, change.current != tab else { return }
                 self.dismissedCommandProcessGroup = self.foregroundCommandProcessGroup
             }
             .store(in: &cancellables)
 
-        Defaults.publisher(.enableTerminalFeature, options: [])
+        Defaults.publisher(profile == .claude ? .enableClaudeTab : .enableTerminalFeature, options: [])
             .receive(on: DispatchQueue.main)
             .sink { [weak self] change in
                 if !change.newValue { self?.returnToNotch() }
@@ -366,23 +410,32 @@ class TerminalManager: ObservableObject {
 
         let shell = Self.resolvedShellPath(Defaults[.terminalShellPath])
         let execName = "-" + (shell as NSString).lastPathComponent  // login shell convention
-        let directory = Self.resolvedStartingDirectory(Defaults[.terminalStartingDirectory])
-
-        // A startup command runs inside an interactive login shell (so PATH from
-        // the user's profile and rc files applies, e.g. ~/.local/bin for
-        // `claude`), then hands over to a normal shell when it exits.
-        let command = Defaults[.terminalStartupCommand].trimmingCharacters(in: .whitespacesAndNewlines)
-        let args: [String] = command.isEmpty
-            ? []
-            : ["-i", "-c", "\(command); exec \(Self.shellQuoted(shell)) -l"]
-
-        view.startProcess(
-            executable: shell,
-            args: args,
-            environment: buildEnvironment(currentDirectory: directory),
-            execName: execName,
-            currentDirectory: directory
-        )
+        switch profile {
+        case .terminal:
+            // The global terminal: a plain login shell, as it always was.
+            view.startProcess(
+                executable: shell,
+                args: [],
+                environment: buildEnvironment(currentDirectory: nil),
+                execName: execName
+            )
+        case .claude:
+            let directory = Self.resolvedStartingDirectory(Defaults[.claudeTabStartingDirectory])
+            // The command runs inside an interactive login shell (so PATH from
+            // the user's profile and rc files applies, e.g. ~/.local/bin for
+            // `claude`), then a normal shell takes over when it exits.
+            let command = Defaults[.claudeTabCommand].trimmingCharacters(in: .whitespacesAndNewlines)
+            let args: [String] = command.isEmpty
+                ? []
+                : ["-i", "-c", "\(command); exec \(Self.shellQuoted(shell)) -l"]
+            view.startProcess(
+                executable: shell,
+                args: args,
+                environment: buildEnvironment(currentDirectory: directory),
+                execName: execName,
+                currentDirectory: directory
+            )
+        }
         isProcessRunning = true
     }
 
@@ -495,7 +548,7 @@ class TerminalManager: ObservableObject {
         terminalView?.removeFromSuperview()
         terminalView = nil
         isProcessRunning = false
-        terminalTitle = "Terminal"
+        terminalTitle = profile.defaultTitle
     }
 
     /// Updates the terminal title from the shell escape sequence.
@@ -806,9 +859,9 @@ class TerminalManager: ObservableObject {
     // MARK: - Environment
 
     /// Builds the environment for the child shell process.
-    private func buildEnvironment(currentDirectory: String) -> [String] {
+    private func buildEnvironment(currentDirectory: String?) -> [String] {
         var env = ProcessInfo.processInfo.environment
-        env["PWD"] = currentDirectory
+        if let currentDirectory { env["PWD"] = currentDirectory }
         env["TERM"] = "xterm-256color"
         env["LANG"] = env["LANG"] ?? "en_US.UTF-8"
         // Remove TERM_PROGRAM if set by a parent terminal
