@@ -366,12 +366,22 @@ class TerminalManager: ObservableObject {
 
         let shell = Self.resolvedShellPath(Defaults[.terminalShellPath])
         let execName = "-" + (shell as NSString).lastPathComponent  // login shell convention
+        let directory = Self.resolvedStartingDirectory(Defaults[.terminalStartingDirectory])
+
+        // A startup command runs inside an interactive login shell (so PATH from
+        // the user's profile and rc files applies, e.g. ~/.local/bin for
+        // `claude`), then hands over to a normal shell when it exits.
+        let command = Defaults[.terminalStartupCommand].trimmingCharacters(in: .whitespacesAndNewlines)
+        let args: [String] = command.isEmpty
+            ? []
+            : ["-i", "-c", "\(command); exec \(Self.shellQuoted(shell)) -l"]
 
         view.startProcess(
             executable: shell,
-            args: [],
-            environment: buildEnvironment(),
-            execName: execName
+            args: args,
+            environment: buildEnvironment(currentDirectory: directory),
+            execName: execName,
+            currentDirectory: directory
         )
         isProcessRunning = true
     }
@@ -406,6 +416,25 @@ class TerminalManager: ObservableObject {
             if isUsableShell(path) { return path }
         }
         return "/bin/zsh"
+    }
+
+    /// Whether `path` is an existing folder.
+    static func isUsableDirectory(_ path: String) -> Bool {
+        var isDirectory: ObjCBool = false
+        return path.hasPrefix("/")
+            && FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory)
+            && isDirectory.boolValue
+    }
+
+    /// The folder to start in: the configured one when it exists, else home.
+    static func resolvedStartingDirectory(_ configured: String) -> String {
+        let candidate = normalizedShellPath(configured)
+        return isUsableDirectory(candidate) ? candidate : NSHomeDirectory()
+    }
+
+    /// Single-quotes a path for use inside a `sh -c` string.
+    static func shellQuoted(_ value: String) -> String {
+        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     /// Called when the shell process terminates.
@@ -777,8 +806,9 @@ class TerminalManager: ObservableObject {
     // MARK: - Environment
 
     /// Builds the environment for the child shell process.
-    private func buildEnvironment() -> [String] {
+    private func buildEnvironment(currentDirectory: String) -> [String] {
         var env = ProcessInfo.processInfo.environment
+        env["PWD"] = currentDirectory
         env["TERM"] = "xterm-256color"
         env["LANG"] = env["LANG"] ?? "en_US.UTF-8"
         // Remove TERM_PROGRAM if set by a parent terminal

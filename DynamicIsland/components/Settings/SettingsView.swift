@@ -521,6 +521,8 @@ private enum SettingsSearchIndex {
         // Terminal
         SettingsSearchEntry(tab: .terminal, title: "Enable terminal", keywords: ["terminal", "guake", "shell"], highlightID: SettingsTab.terminal.highlightID(for: "Enable terminal")),
         SettingsSearchEntry(tab: .terminal, title: "Shell path", keywords: ["shell", "zsh", "bash", "terminal"], highlightID: SettingsTab.terminal.highlightID(for: "Shell path")),
+        SettingsSearchEntry(tab: .terminal, title: "Starting folder", keywords: ["folder", "directory", "working directory", "cwd", "terminal"], highlightID: SettingsTab.terminal.highlightID(for: "Starting folder")),
+        SettingsSearchEntry(tab: .terminal, title: "Startup command", keywords: ["command", "claude", "run on start", "terminal"], highlightID: SettingsTab.terminal.highlightID(for: "Startup command")),
         SettingsSearchEntry(tab: .terminal, title: "Font size", keywords: ["terminal", "font", "text size"], highlightID: SettingsTab.terminal.highlightID(for: "Font size")),
         SettingsSearchEntry(tab: .terminal, title: "Terminal opacity", keywords: ["terminal", "opacity", "transparency", "blur", "background"], highlightID: SettingsTab.terminal.highlightID(for: "Terminal opacity")),
         SettingsSearchEntry(tab: .terminal, title: "Maximum height", keywords: ["terminal", "height", "size"], highlightID: SettingsTab.terminal.highlightID(for: "Maximum height")),
@@ -10016,6 +10018,43 @@ struct TerminalSettings: View {
         terminalManager.restartShell()
     }
 
+    @Default(.terminalStartingDirectory) var terminalStartingDirectory
+    @Default(.terminalStartupCommand) var terminalStartupCommand
+    @State private var startingDirectoryDraft = ""
+    @State private var startupCommandDraft = ""
+
+    private var isStartingDirectoryDraftUsable: Bool {
+        let path = TerminalManager.normalizedShellPath(startingDirectoryDraft)
+        return path.isEmpty || TerminalManager.isUsableDirectory(path)
+    }
+
+    private func commitStartingDirectory() {
+        let normalized = TerminalManager.normalizedShellPath(startingDirectoryDraft)
+        startingDirectoryDraft = normalized
+        guard normalized != terminalStartingDirectory else { return }
+        terminalStartingDirectory = normalized
+        terminalManager.restartShell()
+    }
+
+    private func chooseStartingDirectory() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = String(localized: "Choose")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        startingDirectoryDraft = url.path
+        commitStartingDirectory()
+    }
+
+    private func commitStartupCommand() {
+        let trimmed = startupCommandDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        startupCommandDraft = trimmed
+        guard trimmed != terminalStartupCommand else { return }
+        terminalStartupCommand = trimmed
+        terminalManager.restartShell()
+    }
+
     private func highlightID(_ title: String) -> String {
         SettingsTab.terminal.highlightID(for: title)
     }
@@ -10107,10 +10146,41 @@ struct TerminalSettings: View {
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
+
+                    HStack {
+                        Text("Starting folder")
+                        Spacer()
+                        TextField("Home folder", text: $startingDirectoryDraft)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 200)
+                            .multilineTextAlignment(.trailing)
+                            .onSubmit(commitStartingDirectory)
+                        Button("Choose…", action: chooseStartingDirectory)
+                    }
+                    .settingsHighlight(id: highlightID("Starting folder"))
+                    .onAppear { startingDirectoryDraft = terminalStartingDirectory }
+
+                    if !isStartingDirectoryDraftUsable {
+                        Label("This folder does not exist. The terminal will start in your home folder.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+
+                    HStack {
+                        Text("Startup command")
+                        Spacer()
+                        TextField("None", text: $startupCommandDraft)
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 200)
+                            .multilineTextAlignment(.trailing)
+                            .onSubmit(commitStartupCommand)
+                    }
+                    .settingsHighlight(id: highlightID("Startup command"))
+                    .onAppear { startupCommandDraft = terminalStartupCommand }
                 } header: {
                     Text("Shell")
                 } footer: {
-                    Text("Press Return to apply. The terminal restarts with the new shell.")
+                    Text("Press Return to apply; the terminal restarts. The startup command (for example claude) runs when the terminal opens, and you get a normal shell after it exits.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
