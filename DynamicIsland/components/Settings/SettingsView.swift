@@ -9999,6 +9999,23 @@ struct TerminalSettings: View {
     @Default(.terminalForegroundColor) var terminalForegroundColor
     @Default(.terminalCursorColor) var terminalCursorColor
 
+    /// What is typed in the shell path field. Saved only on Return / Apply, so
+    /// half-typed paths never reach the running terminal.
+    @State private var shellPathDraft = ""
+
+    private var isShellPathDraftUsable: Bool {
+        TerminalManager.isUsableShell(TerminalManager.normalizedShellPath(shellPathDraft))
+    }
+
+    private func commitShellPath() {
+        guard isShellPathDraftUsable else { return }
+        let normalized = TerminalManager.normalizedShellPath(shellPathDraft)
+        shellPathDraft = normalized
+        guard normalized != terminalShellPath else { return }
+        terminalShellPath = normalized
+        terminalManager.restartShell()
+    }
+
     private func highlightID(_ title: String) -> String {
         SettingsTab.terminal.highlightID(for: title)
     }
@@ -10072,14 +10089,30 @@ struct TerminalSettings: View {
                     HStack {
                         Text("Shell path")
                         Spacer()
-                        TextField("", text: $terminalShellPath)
+                        TextField("/bin/zsh", text: $shellPathDraft)
                             .textFieldStyle(.roundedBorder)
                             .frame(width: 200)
                             .multilineTextAlignment(.trailing)
+                            .onSubmit(commitShellPath)
+                        if shellPathDraft != terminalShellPath {
+                            Button("Apply", action: commitShellPath)
+                                .disabled(!isShellPathDraftUsable)
+                        }
                     }
                     .settingsHighlight(id: highlightID("Shell path"))
+                    .onAppear { shellPathDraft = terminalShellPath }
+
+                    if !isShellPathDraftUsable {
+                        Label("No executable shell at this path. Atoll will use \(TerminalManager.resolvedShellPath(shellPathDraft)) instead.", systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
                 } header: {
                     Text("Shell")
+                } footer: {
+                    Text("Press Return to apply. The terminal restarts with the new shell.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 // MARK: Appearance

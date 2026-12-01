@@ -364,7 +364,7 @@ class TerminalManager: ObservableObject {
     func startShellProcess() {
         guard let view = terminalView, !isProcessRunning else { return }
 
-        let shell = Defaults[.terminalShellPath]
+        let shell = Self.resolvedShellPath(Defaults[.terminalShellPath])
         let execName = "-" + (shell as NSString).lastPathComponent  // login shell convention
 
         view.startProcess(
@@ -374,6 +374,38 @@ class TerminalManager: ObservableObject {
             execName: execName
         )
         isProcessRunning = true
+    }
+
+    /// Cleans up a shell path typed in Settings: trims whitespace and expands `~`.
+    static func normalizedShellPath(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (trimmed as NSString).expandingTildeInPath
+    }
+
+    /// Whether `path` names an executable file (not a directory).
+    static func isUsableShell(_ path: String) -> Bool {
+        var isDirectory: ObjCBool = false
+        guard path.hasPrefix("/"),
+              FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory),
+              !isDirectory.boolValue else { return false }
+        return FileManager.default.isExecutableFile(atPath: path)
+    }
+
+    /// The shell to launch: the configured one when it can run, otherwise the
+    /// user's login shell, otherwise `/bin/zsh`.
+    ///
+    /// The configured path used to be passed straight to the pty. An empty,
+    /// mistyped or space-padded path made the shell exit at once, leaving a
+    /// terminal that looked open but took no input.
+    static func resolvedShellPath(_ configured: String) -> String {
+        let candidate = normalizedShellPath(configured)
+        if isUsableShell(candidate) { return candidate }
+
+        if let entry = getpwuid(getuid()), let loginShell = entry.pointee.pw_shell {
+            let path = String(cString: loginShell)
+            if isUsableShell(path) { return path }
+        }
+        return "/bin/zsh"
     }
 
     /// Called when the shell process terminates.
