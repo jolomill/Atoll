@@ -199,13 +199,13 @@ enum TerminalProfile {
     ]
 
     /// Each tab keeps its own colors.
-    var backgroundColorKey: Defaults.Key<Color> {
+    var backgroundColorKey: Defaults.Key<SwiftUI.Color> {
         self == .claude ? .claudeTabBackgroundColor : .terminalBackgroundColor
     }
-    var foregroundColorKey: Defaults.Key<Color> {
+    var foregroundColorKey: Defaults.Key<SwiftUI.Color> {
         self == .claude ? .claudeTabForegroundColor : .terminalForegroundColor
     }
-    var cursorColorKey: Defaults.Key<Color> {
+    var cursorColorKey: Defaults.Key<SwiftUI.Color> {
         self == .claude ? .claudeTabCursorColor : .terminalCursorColor
     }
 

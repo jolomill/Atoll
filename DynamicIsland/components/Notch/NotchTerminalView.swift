@@ -122,7 +122,7 @@ struct NotchTerminalView: View {
     @Default(.claudeTabForegroundColor) private var claudeTabForegroundColor
 
     /// The header follows this tab's own text color.
-    private var terminalForegroundColor: Color {
+    private var terminalForegroundColor: SwiftUI.Color {
         terminalManager.profile == .claude ? claudeTabForegroundColor : terminalTabForegroundColor
     }
     @State private var suppressionToken = UUID()
