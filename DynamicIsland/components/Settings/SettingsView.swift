@@ -525,6 +525,7 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .terminal, title: "Starting folder", keywords: ["claude", "folder", "directory", "working directory", "cwd"], highlightID: SettingsTab.terminal.highlightID(for: "Claude folder")),
         SettingsSearchEntry(tab: .terminal, title: "Command", keywords: ["claude", "command", "run on start"], highlightID: SettingsTab.terminal.highlightID(for: "Claude command")),
         SettingsSearchEntry(tab: .terminal, title: "Icon", keywords: ["claude", "icon", "symbol", "tab icon"], highlightID: SettingsTab.terminal.highlightID(for: "Claude icon")),
+        SettingsSearchEntry(tab: .terminal, title: "Claude background color", keywords: ["claude", "background", "color", "theme"], highlightID: SettingsTab.terminal.highlightID(for: "Claude background color")),
         SettingsSearchEntry(tab: .terminal, title: "Font size", keywords: ["terminal", "font", "text size"], highlightID: SettingsTab.terminal.highlightID(for: "Font size")),
         SettingsSearchEntry(tab: .terminal, title: "Terminal opacity", keywords: ["terminal", "opacity", "transparency", "blur", "background"], highlightID: SettingsTab.terminal.highlightID(for: "Terminal opacity")),
         SettingsSearchEntry(tab: .terminal, title: "Maximum height", keywords: ["terminal", "height", "size"], highlightID: SettingsTab.terminal.highlightID(for: "Maximum height")),
@@ -10022,6 +10023,9 @@ struct TerminalSettings: View {
 
     @Default(.enableClaudeTab) var enableClaudeTab
     @Default(.claudeTabIcon) var claudeTabIcon
+    @Default(.claudeTabBackgroundColor) var claudeTabBackgroundColor
+    @Default(.claudeTabForegroundColor) var claudeTabForegroundColor
+    @Default(.claudeTabCursorColor) var claudeTabCursorColor
     @Default(.claudeTabStartingDirectory) var terminalStartingDirectory
     @Default(.claudeTabCommand) var terminalStartupCommand
     @State private var startingDirectoryDraft = ""
@@ -10174,6 +10178,24 @@ struct TerminalSettings: View {
                     }
                     .settingsHighlight(id: highlightID("Claude command"))
                     .onAppear { startupCommandDraft = terminalStartupCommand }
+
+                    ColorPicker("Background", selection: $claudeTabBackgroundColor, supportsOpacity: false)
+                        .onChange(of: claudeTabBackgroundColor) { _, newValue in
+                            TerminalManager.claude.applyBackgroundColor(newValue)
+                        }
+                        .settingsHighlight(id: highlightID("Claude background color"))
+
+                    ColorPicker("Foreground", selection: $claudeTabForegroundColor, supportsOpacity: false)
+                        .onChange(of: claudeTabForegroundColor) { _, newValue in
+                            TerminalManager.claude.applyForegroundColor(newValue)
+                        }
+                        .settingsHighlight(id: highlightID("Claude foreground color"))
+
+                    ColorPicker("Cursor", selection: $claudeTabCursorColor, supportsOpacity: false)
+                        .onChange(of: claudeTabCursorColor) { _, newValue in
+                            TerminalManager.claude.applyCursorColor(newValue)
+                        }
+                        .settingsHighlight(id: highlightID("Claude cursor color"))
                 }
             } header: {
                 Text("Claude tab")
@@ -10285,19 +10307,19 @@ struct TerminalSettings: View {
                 Section {
                     ColorPicker("Background", selection: $terminalBackgroundColor, supportsOpacity: false)
                         .onChange(of: terminalBackgroundColor) { _, newValue in
-                            TerminalManager.all.forEach { $0.applyBackgroundColor(newValue) }
+                            TerminalManager.shared.applyBackgroundColor(newValue)
                         }
                         .settingsHighlight(id: highlightID("Background color"))
 
                     ColorPicker("Foreground", selection: $terminalForegroundColor, supportsOpacity: false)
                         .onChange(of: terminalForegroundColor) { _, newValue in
-                            TerminalManager.all.forEach { $0.applyForegroundColor(newValue) }
+                            TerminalManager.shared.applyForegroundColor(newValue)
                         }
                         .settingsHighlight(id: highlightID("Foreground color"))
 
                     ColorPicker("Cursor", selection: $terminalCursorColor, supportsOpacity: false)
                         .onChange(of: terminalCursorColor) { _, newValue in
-                            TerminalManager.all.forEach { $0.applyCursorColor(newValue) }
+                            TerminalManager.shared.applyCursorColor(newValue)
                         }
                         .settingsHighlight(id: highlightID("Cursor color"))
 

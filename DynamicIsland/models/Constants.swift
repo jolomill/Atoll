@@ -1414,6 +1414,10 @@ extension Defaults.Keys {
     static let claudeTabCommand = Key<String>("claudeTabCommand", default: "claude")
     /// SF Symbol shown for the Claude tab; chosen in Settings.
     static let claudeTabIcon = Key<String>("claudeTabIcon", default: "sparkles")
+    /// The Claude tab's own colors, set apart from the Terminal tab's.
+    static let claudeTabBackgroundColor = Key<Color>("claudeTabBackgroundColor", default: .black)
+    static let claudeTabForegroundColor = Key<Color>("claudeTabForegroundColor", default: .white)
+    static let claudeTabCursorColor = Key<Color>("claudeTabCursorColor", default: Color(.selectedControlColor))
     static let terminalFontFamily = Key<String>("terminalFontFamily", default: "")
     static let terminalFontSize = Key<Double>("terminalFontSize", default: 12.0)
     static let terminalOpacity = Key<Double>("terminalOpacity", default: 1.0)

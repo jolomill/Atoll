@@ -198,6 +198,17 @@ enum TerminalProfile {
         ("pawprint", "Paw print"),
     ]
 
+    /// Each tab keeps its own colors.
+    var backgroundColorKey: Defaults.Key<Color> {
+        self == .claude ? .claudeTabBackgroundColor : .terminalBackgroundColor
+    }
+    var foregroundColorKey: Defaults.Key<Color> {
+        self == .claude ? .claudeTabForegroundColor : .terminalForegroundColor
+    }
+    var cursorColorKey: Defaults.Key<Color> {
+        self == .claude ? .claudeTabCursorColor : .terminalCursorColor
+    }
+
     var isEnabled: Bool {
         switch self {
         case .terminal: return Defaults[.enableTerminalFeature]
@@ -599,7 +610,7 @@ class TerminalManager: ObservableObject {
         baseColor: NSColor? = nil,
         opacitySlider: CGFloat? = nil
     ) -> NSColor {
-        let raw = baseColor ?? NSColor(Defaults[.terminalBackgroundColor])
+        let raw = baseColor ?? NSColor(Defaults[profile.backgroundColorKey])
         let rgb = raw.usingColorSpace(.deviceRGB) ?? raw.usingColorSpace(.sRGB) ?? raw
         let opacity = opacitySlider ?? CGFloat(Defaults[.terminalOpacity])
         let alpha = CGFloat(rgb.cgColor.alpha) * opacity
@@ -657,8 +668,8 @@ class TerminalManager: ObservableObject {
 
         // Colors (background opacity is separate from terminal opacity slider — see `applyTerminalBackgroundAppearance`)
         applyTerminalBackgroundAppearance(to: view)
-        view.nativeForegroundColor = NSColor(Defaults[.terminalForegroundColor])
-        view.caretColor = NSColor(Defaults[.terminalCursorColor])
+        view.nativeForegroundColor = NSColor(Defaults[profile.foregroundColorKey])
+        view.caretColor = NSColor(Defaults[profile.cursorColorKey])
 
         // Cursor style
         let cursorStyle = TerminalCursorStyleOption(rawValue: Defaults[.terminalCursorStyle])

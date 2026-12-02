@@ -118,7 +118,13 @@ struct NotchTerminalView: View {
     }
     @Default(.cornerRadiusScaling) var cornerRadiusScaling
     @Default(.enableMinimalisticUI) var enableMinimalisticUI
-    @Default(.terminalForegroundColor) var terminalForegroundColor
+    @Default(.terminalForegroundColor) private var terminalTabForegroundColor
+    @Default(.claudeTabForegroundColor) private var claudeTabForegroundColor
+
+    /// The header follows this tab's own text color.
+    private var terminalForegroundColor: Color {
+        terminalManager.profile == .claude ? claudeTabForegroundColor : terminalTabForegroundColor
+    }
     @State private var suppressionToken = UUID()
     @State private var isSuppressing = false
 
