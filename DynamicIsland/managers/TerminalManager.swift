@@ -135,8 +135,20 @@ final class TerminalScrollKnobView: NSView {
 /// Pinyin) in the Terminal tab. Notes is unaffected because `NSTextView` already
 /// answers with its window's level.
 final class NotchLocalProcessTerminalView: LocalProcessTerminalView {
+    /// Swaps gray text in the shell's output for the secondary text color.
+    var grayRemapper = TerminalGrayRemapper()
+
     @objc func windowLevel() -> Int {
         (window?.level ?? .floating).rawValue
+    }
+
+    override func dataReceived(slice: ArraySlice<UInt8>) {
+        guard grayRemapper.replacement != nil else {
+            super.dataReceived(slice: slice)
+            return
+        }
+        let remapped = grayRemapper.process(slice)
+        super.dataReceived(slice: remapped[...])
     }
 }
 
@@ -670,6 +682,7 @@ class TerminalManager: ObservableObject {
         applyTerminalBackgroundAppearance(to: view)
         view.nativeForegroundColor = NSColor(Defaults[profile.foregroundColorKey])
         view.caretColor = NSColor(Defaults[profile.cursorColorKey])
+        applySecondaryTextColor(to: view)
 
         // Cursor style
         let cursorStyle = TerminalCursorStyleOption(rawValue: Defaults[.terminalCursorStyle])
@@ -885,6 +898,24 @@ class TerminalManager: ObservableObject {
         return window.firstResponder === view
     }
 
+    /// Sets (or clears) the gray-text replacement color. Only the Claude tab
+    /// has one; it applies to output from now on.
+    func applySecondaryTextColor() {
+        guard let view = terminalView else { return }
+        applySecondaryTextColor(to: view)
+    }
+
+    private func applySecondaryTextColor(to view: LocalProcessTerminalView) {
+        guard let view = view as? NotchLocalProcessTerminalView else { return }
+        guard profile == .claude, Defaults[.claudeTabBrightenGrayText],
+              let rgb = NSColor(Defaults[.claudeTabSecondaryTextColor]).usingColorSpace(.sRGB) else {
+            view.grayRemapper.replacement = nil
+            return
+        }
+        func byte(_ value: CGFloat) -> UInt8 { UInt8(max(0, min(255, (value * 255).rounded()))) }
+        view.grayRemapper.replacement = (byte(rgb.redComponent), byte(rgb.greenComponent), byte(rgb.blueComponent))
+    }
+
     /// Updates cursor color on the live terminal view.
     func applyCursorColor(_ color: SwiftUI.Color) {
         guard let view = terminalView else { return }
@@ -897,6 +928,12 @@ class TerminalManager: ObservableObject {
     private func buildEnvironment(currentDirectory: String?) -> [String] {
         var env = ProcessInfo.processInfo.environment
         if let currentDirectory { env["PWD"] = currentDirectory }
+        // If Atoll itself was started from a Claude Code session, don't hand
+        // that session's markers to the shell: a `claude` started here would
+        // think it is a sub-session (and, for one, turn transcript saving off).
+        for key in env.keys where key == "CLAUDECODE" || key.hasPrefix("CLAUDE_CODE_") {
+            env.removeValue(forKey: key)
+        }
         env["TERM"] = "xterm-256color"
         env["LANG"] = env["LANG"] ?? "en_US.UTF-8"
         // Remove TERM_PROGRAM if set by a parent terminal

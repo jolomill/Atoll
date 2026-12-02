@@ -526,6 +526,7 @@ private enum SettingsSearchIndex {
         SettingsSearchEntry(tab: .terminal, title: "Command", keywords: ["claude", "command", "run on start"], highlightID: SettingsTab.terminal.highlightID(for: "Claude command")),
         SettingsSearchEntry(tab: .terminal, title: "Icon", keywords: ["claude", "icon", "symbol", "tab icon"], highlightID: SettingsTab.terminal.highlightID(for: "Claude icon")),
         SettingsSearchEntry(tab: .terminal, title: "Claude background color", keywords: ["claude", "background", "color", "theme"], highlightID: SettingsTab.terminal.highlightID(for: "Claude background color")),
+        SettingsSearchEntry(tab: .terminal, title: "Brighten gray text", keywords: ["claude", "gray", "grey", "dim", "secondary", "contrast", "readable"], highlightID: SettingsTab.terminal.highlightID(for: "Brighten gray text")),
         SettingsSearchEntry(tab: .terminal, title: "Font size", keywords: ["terminal", "font", "text size"], highlightID: SettingsTab.terminal.highlightID(for: "Font size")),
         SettingsSearchEntry(tab: .terminal, title: "Terminal opacity", keywords: ["terminal", "opacity", "transparency", "blur", "background"], highlightID: SettingsTab.terminal.highlightID(for: "Terminal opacity")),
         SettingsSearchEntry(tab: .terminal, title: "Maximum height", keywords: ["terminal", "height", "size"], highlightID: SettingsTab.terminal.highlightID(for: "Maximum height")),
@@ -10026,6 +10027,8 @@ struct TerminalSettings: View {
     @Default(.claudeTabBackgroundColor) var claudeTabBackgroundColor
     @Default(.claudeTabForegroundColor) var claudeTabForegroundColor
     @Default(.claudeTabCursorColor) var claudeTabCursorColor
+    @Default(.claudeTabBrightenGrayText) var claudeTabBrightenGrayText
+    @Default(.claudeTabSecondaryTextColor) var claudeTabSecondaryTextColor
     @Default(.claudeTabStartingDirectory) var terminalStartingDirectory
     @Default(.claudeTabCommand) var terminalStartupCommand
     @State private var startingDirectoryDraft = ""
@@ -10196,6 +10199,20 @@ struct TerminalSettings: View {
                             TerminalManager.claude.applyCursorColor(newValue)
                         }
                         .settingsHighlight(id: highlightID("Claude cursor color"))
+
+                    Toggle("Brighten gray text", isOn: $claudeTabBrightenGrayText)
+                        .onChange(of: claudeTabBrightenGrayText) { _, _ in
+                            TerminalManager.claude.applySecondaryTextColor()
+                        }
+                        .settingsHighlight(id: highlightID("Brighten gray text"))
+
+                    if claudeTabBrightenGrayText {
+                        ColorPicker("Secondary text", selection: $claudeTabSecondaryTextColor, supportsOpacity: false)
+                            .onChange(of: claudeTabSecondaryTextColor) { _, _ in
+                                TerminalManager.claude.applySecondaryTextColor()
+                            }
+                            .settingsHighlight(id: highlightID("Claude secondary text color"))
+                    }
                 }
             } header: {
                 Text("Claude tab")

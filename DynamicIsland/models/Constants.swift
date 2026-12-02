@@ -1418,6 +1418,10 @@ extension Defaults.Keys {
     static let claudeTabBackgroundColor = Key<Color>("claudeTabBackgroundColor", default: .black)
     static let claudeTabForegroundColor = Key<Color>("claudeTabForegroundColor", default: .white)
     static let claudeTabCursorColor = Key<Color>("claudeTabCursorColor", default: Color(.selectedControlColor))
+    /// Gray hint text (e.g. Claude Code's descriptions) is redrawn in this
+    /// color when `claudeTabBrightenGrayText` is on.
+    static let claudeTabBrightenGrayText = Key<Bool>("claudeTabBrightenGrayText", default: true)
+    static let claudeTabSecondaryTextColor = Key<Color>("claudeTabSecondaryTextColor", default: Color(red: 0.78, green: 0.78, blue: 0.78))
     static let terminalFontFamily = Key<String>("terminalFontFamily", default: "")
     static let terminalFontSize = Key<Double>("terminalFontSize", default: 12.0)
     static let terminalOpacity = Key<Double>("terminalOpacity", default: 1.0)
