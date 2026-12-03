@@ -1756,7 +1756,8 @@ struct ContentView: View {
 
         switch (showsProgress, usesRingProgress) {
         case (true, true):
-            return scaledWingWidth(baseWidth: baseWidth, centerBaseWidth: centerBaseWidth, factor: 0.46, extra: 18)
+            // Ring only (no name beside it): just room for the ring.
+            return max(baseWidth, 26 + 12)
         case (true, false):
             return scaledWingWidth(baseWidth: baseWidth, centerBaseWidth: centerBaseWidth, factor: 0.52, extra: 24)
         case (false, _):
@@ -3332,7 +3333,10 @@ private struct MusicTimerSupplementView: View {
                 countdownStack
             } else if showsBarProgress {
                 standaloneBarView
-            } else {
+            } else if !showsRingProgress {
+                // With a ring and no countdown, the ring stands alone: the name
+                // was cut short in the narrow wing and widened the closed notch
+                // over the menu bar. It still shows when the notch is open.
                 timerNameView
             }
         }
